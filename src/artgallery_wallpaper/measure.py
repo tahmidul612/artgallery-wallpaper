@@ -15,7 +15,10 @@ from rich.console import Console
 
 ALPHA_THRESHOLD = 8
 RECTANGULARITY_MIN = 0.85
-BORDER_UNIFORMITY_MAX = 1.5
+# Entablature-style frames (e.g. the bundled Sansovinesque corner) have a
+# legitimately ~1.6x heavier top rail; lopsided generated openings typically
+# exceed 2x, so 1.8 keeps the gate useful without rejecting real styles.
+BORDER_UNIFORMITY_MAX = 1.8
 ASPECT_TOLERANCE = 0.05
 
 
@@ -37,7 +40,10 @@ class FrameMeasurement:
 
     outer: Box
     inner: Optional[Box]
-    borders: Optional[dict[str, int]]  # left/right/top/bottom, px
+    #: Median structural border width per side (left/right/top/bottom, px).
+    #: Robust to ornament protruding beyond the rails (e.g. crests), unlike
+    #: a plain outer-bbox minus inner-bbox difference.
+    borders: Optional[dict[str, int]]
     passed: bool
     reason: Optional[str] = None
 
@@ -50,6 +56,41 @@ def _fail(outer: Box, reason: str, inner: Optional[Box] = None) -> FrameMeasurem
     return FrameMeasurement(
         outer=outer, inner=inner, borders=None, passed=False, reason=reason
     )
+
+
+def _median_borders(alpha: np.ndarray, inner: Box) -> dict[str, int]:
+    """Per-side median border widths, sampled along the central 80% of the
+    opening span so corner blocks and protruding ornament don't skew them."""
+    opaque = alpha > 0
+    height, width = opaque.shape
+
+    x_lo = inner.x + inner.width // 10
+    x_hi = inner.x + inner.width - inner.width // 10
+    y_lo = inner.y + inner.height // 10
+    y_hi = inner.y + inner.height - inner.height // 10
+
+    tops, bottoms, lefts, rights = [], [], [], []
+    for x in range(x_lo, x_hi):
+        rows = np.nonzero(opaque[: inner.y, x])[0]
+        if len(rows):
+            tops.append(inner.y - int(rows.min()))
+        rows = np.nonzero(opaque[inner.y + inner.height :, x])[0]
+        if len(rows):
+            bottoms.append(int(rows.max()) + 1)
+    for y in range(y_lo, y_hi):
+        cols = np.nonzero(opaque[y, : inner.x])[0]
+        if len(cols):
+            lefts.append(inner.x - int(cols.min()))
+        cols = np.nonzero(opaque[y, inner.x + inner.width :])[0]
+        if len(cols):
+            rights.append(int(cols.max()) + 1)
+
+    return {
+        "left": int(np.median(lefts)) if lefts else 0,
+        "top": int(np.median(tops)) if tops else 0,
+        "right": int(np.median(rights)) if rights else 0,
+        "bottom": int(np.median(bottoms)) if bottoms else 0,
+    }
 
 
 def aspect_within_tolerance(
@@ -121,12 +162,7 @@ def measure_frame(
     ih = int(stats[centroid_label, cv2.CC_STAT_HEIGHT])
     inner = Box(ix, iy, iw, ih)
 
-    borders = {
-        "left": ix - x,
-        "top": iy - y,
-        "right": (x + w) - (ix + iw),
-        "bottom": (y + h) - (iy + ih),
-    }
+    borders = _median_borders(alpha, inner)
     thinnest = min(borders.values())
     if thinnest <= 0:
         return _fail(outer, "opening touches the outer edge", inner)
