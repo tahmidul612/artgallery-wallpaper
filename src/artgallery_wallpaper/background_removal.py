@@ -7,15 +7,105 @@ from white, gray, or black backgrounds.
 """
 
 from pathlib import Path
-from typing import List
-from typing_extensions import Annotated
+from typing import List, Optional
+
 import cv2
 import numpy as np
 import typer
-from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich import print
+from rich.progress import Progress, SpinnerColumn, TextColumn
+from typing_extensions import Annotated
 
 app = typer.Typer(help="Background removal utilities using HSV color space masking.")
+
+# Below this foreground coverage the HSV saturation mask is assumed to have
+# swallowed a low-saturation (silver/grey) subject and the luminance fallback
+# kicks in.
+_FALLBACK_COVERAGE = 0.05
+
+
+def _morph_cleanup(
+    mask: np.ndarray, open_kernel_size: int, close_kernel_size: int
+) -> np.ndarray:
+    if open_kernel_size > 0:
+        open_kernel = np.ones((open_kernel_size, open_kernel_size), np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, open_kernel)
+    if close_kernel_size > 0:
+        close_kernel = np.ones((close_kernel_size, close_kernel_size), np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, close_kernel)
+    return mask
+
+
+def _luminance_mask(
+    img_bgr: np.ndarray,
+    open_kernel_size: int,
+    close_kernel_size: int,
+) -> np.ndarray:
+    """Foreground mask from luminance via Otsu, for low-saturation subjects.
+
+    The background side of the Otsu split is chosen by sampling the image
+    border, which is assumed to be background in scan-style inputs.
+    """
+    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    threshold, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+
+    border = np.concatenate([gray[0, :], gray[-1, :], gray[:, 0], gray[:, -1]])
+    background_is_bright = float(np.median(border)) >= threshold
+    foreground_mask = cv2.bitwise_not(binary) if background_is_bright else binary
+
+    return _morph_cleanup(foreground_mask, open_kernel_size, close_kernel_size)
+
+
+def remove_background_array(
+    img_bgr: np.ndarray,
+    *,
+    saturation_threshold: int = 40,
+    open_kernel_size: int = 3,
+    close_kernel_size: int = 7,
+    luminance_fallback: bool = True,
+) -> np.ndarray:
+    """Remove a grayscale background from a BGR image, returning BGRA.
+
+    Pixels whose HSV saturation is at or below ``saturation_threshold`` are
+    classified as background; the mask is cleaned with morphological opening
+    and closing. If the resulting foreground covers less than 5% of the image
+    (typical when the subject itself is low-saturation, e.g. a silver frame)
+    and ``luminance_fallback`` is enabled, an Otsu luminance mask is used
+    instead.
+
+    Args:
+        img_bgr: Input image as a HxWx3 uint8 BGR array.
+        saturation_threshold: Max saturation for a pixel to be background.
+        open_kernel_size: Kernel size for morphological opening (0 disables).
+        close_kernel_size: Kernel size for morphological closing (0 disables).
+        luminance_fallback: Use a luminance mask when the HSV mask leaves
+            almost no foreground.
+
+    Returns:
+        HxWx4 uint8 BGRA array with the foreground mask as the alpha channel.
+    """
+    img_hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
+
+    lower_bound = np.array([0, 0, 0])
+    upper_bound = np.array([179, saturation_threshold, 255])
+
+    background_mask = cv2.inRange(img_hsv, lower_bound, upper_bound)
+    foreground_mask = cv2.bitwise_not(background_mask)
+
+    foreground_mask = _morph_cleanup(
+        foreground_mask, open_kernel_size, close_kernel_size
+    )
+
+    if luminance_fallback:
+        coverage = float(np.count_nonzero(foreground_mask)) / foreground_mask.size
+        if coverage < _FALLBACK_COVERAGE:
+            foreground_mask = _luminance_mask(
+                img_bgr, open_kernel_size, close_kernel_size
+            )
+
+    final_img_bgra = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2BGRA)
+    final_img_bgra[:, :, 3] = foreground_mask
+    return final_img_bgra
 
 
 @app.command()
@@ -36,7 +126,7 @@ def remove_background(
         typer.Option(help="Kernel size for morphological closing to fill holes"),
     ] = 7,
     output_path: Annotated[
-        str, typer.Option(help="Path to save the output file or directory")
+        Optional[str], typer.Option(help="Path to save the output file or directory")
     ] = None,
     batch: Annotated[
         bool, typer.Option(help="Whether to process images in batch mode")
@@ -112,36 +202,12 @@ def remove_background(
                     print(f"[red]Error: Could not read image {image_file}[/red]")
                     continue
 
-                # Convert BGR to HSV
-                img_hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
-
-                # Create mask for grayscale background
-                lower_bound = np.array([0, 0, 0])
-                upper_bound = np.array([179, saturation_threshold, 255])
-
-                background_mask = cv2.inRange(img_hsv, lower_bound, upper_bound)
-                foreground_mask = cv2.bitwise_not(background_mask)
-
-                # Morphological operations for cleanup
-                if open_kernel_size > 0:
-                    open_kernel = np.ones(
-                        (open_kernel_size, open_kernel_size), np.uint8
-                    )
-                    foreground_mask = cv2.morphologyEx(
-                        foreground_mask, cv2.MORPH_OPEN, open_kernel
-                    )
-
-                if close_kernel_size > 0:
-                    close_kernel = np.ones(
-                        (close_kernel_size, close_kernel_size), np.uint8
-                    )
-                    foreground_mask = cv2.morphologyEx(
-                        foreground_mask, cv2.MORPH_CLOSE, close_kernel
-                    )
-
-                # Apply alpha channel
-                final_img_bgra = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2BGRA)
-                final_img_bgra[:, :, 3] = foreground_mask
+                final_img_bgra = remove_background_array(
+                    img_bgr,
+                    saturation_threshold=saturation_threshold,
+                    open_kernel_size=open_kernel_size,
+                    close_kernel_size=close_kernel_size,
+                )
 
                 # Determine output path
                 default_output_name = image_file.stem + ".no_bg.png"
