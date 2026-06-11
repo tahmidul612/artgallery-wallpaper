@@ -49,6 +49,7 @@ class FrameResult:
     model: Optional[str] = None
     attempts: int = 1
     measurement: Optional[FrameMeasurement] = None
+    fell_back: bool = False  # generative attempts exhausted -> mirror result
 
 
 @runtime_checkable
