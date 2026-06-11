@@ -1,0 +1,300 @@
+[
+  {
+    "name": "oxblood-velvet",
+    "hex": "#3B1E20",
+    "lab": [
+      15.29,
+      14.39,
+      4.84
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "warm",
+      "red"
+    ]
+  },
+  {
+    "name": "burgundy-stage",
+    "hex": "#4A1F2B",
+    "lab": [
+      18.41,
+      21.89,
+      1.8
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "warm",
+      "red"
+    ]
+  },
+  {
+    "name": "merlot-dusk",
+    "hex": "#38202A",
+    "lab": [
+      15.7,
+      13.34,
+      -1.8
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "warm",
+      "red"
+    ]
+  },
+  {
+    "name": "billiard-green",
+    "hex": "#14342B",
+    "lab": [
+      19.14,
+      -14.51,
+      2.12
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "cool",
+      "green"
+    ]
+  },
+  {
+    "name": "viridian-deep",
+    "hex": "#1E3A34",
+    "lab": [
+      22.12,
+      -12.37,
+      0.41
+    ],
+    "finish": "satin",
+    "text_color": "gold",
+    "tags": [
+      "cool",
+      "green"
+    ]
+  },
+  {
+    "name": "forest-night",
+    "hex": "#1C2B1F",
+    "lab": [
+      15.87,
+      -9.49,
+      5.83
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "cool",
+      "green"
+    ]
+  },
+  {
+    "name": "pine-hollow",
+    "hex": "#233527",
+    "lab": [
+      20.24,
+      -10.92,
+      6.53
+    ],
+    "finish": "satin",
+    "text_color": "silver",
+    "tags": [
+      "cool",
+      "green"
+    ]
+  },
+  {
+    "name": "midnight-blue",
+    "hex": "#1A2238",
+    "lab": [
+      13.53,
+      3.79,
+      -15.41
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "cool",
+      "blue"
+    ]
+  },
+  {
+    "name": "prussian-wall",
+    "hex": "#1F3242",
+    "lab": [
+      19.91,
+      -2.42,
+      -12.4
+    ],
+    "finish": "satin",
+    "text_color": "gold",
+    "tags": [
+      "cool",
+      "blue"
+    ]
+  },
+  {
+    "name": "ink-navy",
+    "hex": "#161D2E",
+    "lab": [
+      10.9,
+      2.51,
+      -12.37
+    ],
+    "finish": "velvet",
+    "text_color": "silver",
+    "tags": [
+      "cool",
+      "blue"
+    ]
+  },
+  {
+    "name": "aubergine-velvet",
+    "hex": "#2E1F33",
+    "lab": [
+      14.4,
+      11.77,
+      -10.33
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "warm",
+      "violet"
+    ]
+  },
+  {
+    "name": "plum-shadow",
+    "hex": "#3A2640",
+    "lab": [
+      18.61,
+      14.97,
+      -12.82
+    ],
+    "finish": "velvet",
+    "text_color": "silver",
+    "tags": [
+      "warm",
+      "violet"
+    ]
+  },
+  {
+    "name": "mulberry-stage",
+    "hex": "#41273B",
+    "lab": [
+      19.6,
+      15.92,
+      -7.77
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "warm",
+      "violet"
+    ]
+  },
+  {
+    "name": "teal-dusk",
+    "hex": "#173738",
+    "lab": [
+      20.83,
+      -11.38,
+      -4.24
+    ],
+    "finish": "satin",
+    "text_color": "gold",
+    "tags": [
+      "cool",
+      "teal"
+    ]
+  },
+  {
+    "name": "charcoal-velvet",
+    "hex": "#26262A",
+    "lab": [
+      15.3,
+      1.01,
+      -2.63
+    ],
+    "finish": "velvet",
+    "text_color": "white",
+    "tags": [
+      "neutral"
+    ]
+  },
+  {
+    "name": "graphite-mist",
+    "hex": "#33363B",
+    "lab": [
+      22.51,
+      -0.05,
+      -3.57
+    ],
+    "finish": "satin",
+    "text_color": "silver",
+    "tags": [
+      "neutral"
+    ]
+  },
+  {
+    "name": "slate-gallery",
+    "hex": "#2E3438",
+    "lab": [
+      21.29,
+      -1.53,
+      -3.39
+    ],
+    "finish": "satin",
+    "text_color": "white",
+    "tags": [
+      "neutral",
+      "cool"
+    ]
+  },
+  {
+    "name": "espresso-bean",
+    "hex": "#2A201B",
+    "lab": [
+      13.26,
+      3.86,
+      5.22
+    ],
+    "finish": "velvet",
+    "text_color": "gold",
+    "tags": [
+      "warm",
+      "brown"
+    ]
+  },
+  {
+    "name": "umber-study",
+    "hex": "#3A2C22",
+    "lab": [
+      19.29,
+      4.73,
+      8.96
+    ],
+    "finish": "satin",
+    "text_color": "gold",
+    "tags": [
+      "warm",
+      "brown"
+    ]
+  },
+  {
+    "name": "anthracite-olive",
+    "hex": "#2B2E24",
+    "lab": [
+      18.34,
+      -3.58,
+      6.02
+    ],
+    "finish": "satin",
+    "text_color": "gold",
+    "tags": [
+      "neutral",
+      "green"
+    ]
+  }
+]

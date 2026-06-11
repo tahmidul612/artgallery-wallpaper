@@ -3,6 +3,7 @@
 import typer
 
 from artgallery_wallpaper.background_removal import remove_background
+from artgallery_wallpaper.palette import app as palette_app
 
 app = typer.Typer(
     help="Generate framed gallery-wall desktop wallpapers from artwork.",
@@ -16,6 +17,7 @@ def main() -> None:
 
 
 app.command("remove-bg")(remove_background)
+app.add_typer(palette_app, name="palette")
 
 
 if __name__ == "__main__":
