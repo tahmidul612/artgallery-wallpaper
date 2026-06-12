@@ -3,33 +3,7 @@ name = "artgallery-wallpaper"
 version = "0.1.0"
 description = "A python application that generates framed wallpapers from artwork"
 readme = "README.md"
-requires-python = ">=3.9,<3.12"
-dependencies = [
-    # Core ML packages - use compatible versions
-    "torch>=2.1.0,<2.2.0",  # Stable PyTorch version
-    "torchvision>=0.16.0,<0.17.0",  # Compatible with torch 2.1
-
-    # Diffusers ecosystem - use known compatible set
-    "diffusers==0.25.0",  # Stable version with good compatibility
-    "transformers==4.36.2",  # Works well with diffusers 0.25.0
-    "accelerate==0.25.0",  # Compatible with numpy<2.0
-    "safetensors>=0.4.0",
-    "huggingface-hub>=0.20.0,<0.21.0",
-
-    # Image processing - use compatible versions
-    "opencv-python==4.9.0.80",  # Last version that supports numpy<2.0
-    "pillow>=10.0.0",
-
-    # CLI and utilities
-    "rich>=13.0.0",
-    "typer>=0.9.0",
-
-    # Additional dependencies
-    "numpy>=1.24.0,<2.0.0",  # Explicitly pin numpy to avoid conflicts
-    "sentencepiece>=0.1.99",  # For tokenizers
-    "xformers>=0.0.23",  # Optional but recommended for memory efficiency
-]
-
+requires-python = ">=3.10,<3.13"
 authors = [
     {name = "Tahmidul Islam", email = "me@tahmidul612.com"},
 ]
@@ -38,6 +12,44 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
+dependencies = [
+    "opencv-python>=4.10",
+    "pillow>=11.0",
+    "numpy>=1.26",
+    "rich>=13.0.0",
+    "typer>=0.9.0",
+    "openai>=2.0",
+    "google-genai>=1.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+# GPU stack for the local diffusers frame backend: `uv sync --extra local`
+local = [
+    "torch>=2.5",
+    "torchvision>=0.20",
+    "diffusers>=0.38",
+    "transformers>=4.46",
+    "accelerate>=1.0",
+    "safetensors>=0.4.0",
+    "sentencepiece>=0.1.99",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+artgallery-wallpaper = "artgallery_wallpaper.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/artgallery_wallpaper"]
+
 [project.urls]
 Homepage = "https://github.com/tahmidul612/artgallery-wallpaper"
 
@@ -76,8 +88,7 @@ exclude = [
 line-length = 88
 indent-width = 4
 
-# Assume Python 3.9
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
 # Enable Pyflakes (`F`) and a subset of the pycodestyle (`E`) codes by default.
