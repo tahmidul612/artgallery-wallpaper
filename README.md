@@ -4,7 +4,9 @@
 
 Turn any artwork image into a desktop wallpaper that looks like a painting hanging in a museum: an ornate frame is built from a real frame-corner scan, the artwork is inlaid with realistic depth and shadows, placed on a dark velvet gallery wall under a picture light, and captioned with museum-placard typography.
 
-![Gallery wallpaper example](assets/docs/images/gallery_footbridge_wallpaper.png)
+![Gallery wallpaper example](assets/docs/images/farmhouse_provence_wallpaper.png)
+
+*Vincent van Gogh, Farmhouse in Provence, 1888 — generated with the mirror backend on a Cassetta frame corner scan, 2560×1440.*
 
 ## Quick start
 
@@ -17,9 +19,10 @@ That's it — the default pipeline runs fully offline: the deterministic `mirror
 
 ```bash
 # pick your screen, a specific corner scan, and keep debug intermediates
-uv run artgallery-wallpaper generate my_art.jpg \
-    --resolution 2560x1440 --frame assets/frames/corners/Reverse_frame_MET_86AS_FRTS_6R1.jpg \
-    --wall-color billiard-green --side left -v --keep-intermediates
+uv run artgallery-wallpaper generate assets/art/farmhouse_in_provence_1970.17.34.jpg \
+    --resolution 2560x1440 \
+    --frame src/artgallery_wallpaper/assets/frames/corners/Cassetta_frame_MET_86AP_FRTS17R1.jpg \
+    --backend mirror --side right
 ```
 
 ## How it works
@@ -63,7 +66,7 @@ Every generated frame must pass a deterministic OpenCV **measurement gate**: out
 | `--backend` | `mirror` | One of `mirror`, `local`, `openai`, `google` |
 | `--model` | per backend | Backend-specific model override |
 | `--metadata-model` | `gpt-5.4` | Responses API model for metadata |
-| `--resolution WxH` | `3440x1440` | Output size; known presets are PPI-aware so text keeps its physical size |
+| `--resolution WxH` | `2560x1440` | Output size; known presets are PPI-aware so text keeps its physical size |
 | `--screen-size IN` | from preset | Screen diagonal for unknown resolutions |
 | `--side` | `auto` | Artwork half: `auto` (seeded), `left`, or `right` |
 | `--wall-color NAME` | auto | Override the palette selection |

@@ -16,11 +16,16 @@ from artgallery_wallpaper.measure import FrameMeasurement, measure_frame
 #: Artwork is scaled to cover the opening expanded by this much per side.
 OVERSIZE = 0.02
 
-#: Rabbet shadow: width relative to the opening's short side, and the
-#: darkening factor right at the frame edge.
-RABBET_WIDTH_RATIO = 0.012
-RABBET_MIN_PX = 8
-RABBET_STRENGTH = 0.45
+#: Rabbet shadow: base width relative to the opening's short side, plus
+#: per-edge (strength, width factor) pairs. The gallery light sits above
+#: the frame (see ``wall.apply_spotlight``), so the top rail casts the
+#: deepest and broadest shadow, the sides a moderate one, the bottom
+#: barely any.
+RABBET_WIDTH_RATIO = 0.030
+RABBET_MIN_PX = 12
+RABBET_TOP = (0.68, 2.4)
+RABBET_SIDE = (0.52, 1.2)
+RABBET_BOTTOM = (0.34, 0.8)
 
 #: Faint highlight on the artwork's top edge (catching the picture light).
 HIGHLIGHT_ROWS_RATIO = 0.004
@@ -125,8 +130,13 @@ def inlay_artwork(
 
 
 def _apply_rabbet_shadow(art: np.ndarray, inner, new_w: int, new_h: int) -> np.ndarray:
-    """Gradient shadow along the opening edge, in artwork-layer coordinates."""
-    shadow_px = max(
+    """Directional cast shadow along the opening edge, in artwork-layer coords.
+
+    Each rail occludes the overhead light independently, so the four edge
+    shadows multiply; smoothstep falloff keeps the penumbra soft instead of
+    reading as a hard rim.
+    """
+    base_px = max(
         RABBET_MIN_PX, round(min(inner.width, inner.height) * RABBET_WIDTH_RATIO)
     )
 
@@ -134,15 +144,20 @@ def _apply_rabbet_shadow(art: np.ndarray, inner, new_w: int, new_h: int) -> np.n
     # artwork is oversized: the opening edge sits inset from the layer edge.
     inset_x = (new_w - inner.width) // 2
     inset_y = (new_h - inner.height) // 2
-    xs = np.arange(new_w)
-    ys = np.arange(new_h)
-    dist_x = np.minimum(xs - inset_x, (new_w - 1 - inset_x) - xs)
-    dist_y = np.minimum(ys - inset_y, (new_h - 1 - inset_y) - ys)
-    dist = np.minimum(dist_x[None, :], dist_y[:, None]).astype(np.float64)
+    xs = np.arange(new_w, dtype=np.float64)
+    ys = np.arange(new_h, dtype=np.float64)
 
-    falloff = np.clip(1.0 - dist / shadow_px, 0.0, 1.0)
-    art *= (1.0 - RABBET_STRENGTH * falloff)[..., None]
-    return art
+    def edge(dist: np.ndarray, strength: float, width_factor: float) -> np.ndarray:
+        t = np.clip(dist / (base_px * width_factor), 0.0, 1.0)
+        return strength * (1.0 - t * t * (3.0 - 2.0 * t))
+
+    top = edge(ys - inset_y, *RABBET_TOP)[:, None]
+    bottom = edge((new_h - 1 - inset_y) - ys, *RABBET_BOTTOM)[:, None]
+    left = edge(xs - inset_x, *RABBET_SIDE)[None, :]
+    right = edge((new_w - 1 - inset_x) - xs, *RABBET_SIDE)[None, :]
+
+    shade = (1.0 - top) * (1.0 - bottom) * (1.0 - left) * (1.0 - right)
+    return art * shade[..., None]
 
 
 def _apply_top_highlight(art: np.ndarray, inner) -> np.ndarray:
