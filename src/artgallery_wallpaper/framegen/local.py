@@ -14,6 +14,7 @@ frames placed at <=0.58x of a 1440p-class wallpaper. Tiled native-res
 inpainting is a documented follow-up.
 """
 
+import warnings
 from typing import Optional
 
 import cv2
@@ -22,6 +23,19 @@ import numpy as np
 from artgallery_wallpaper.framegen.base import FrameSpec
 from artgallery_wallpaper.framegen.mirror import build_frame
 from artgallery_wallpaper.framegen.prompts import build_frame_prompt
+
+warnings.filterwarnings(
+    "ignore",
+    message=r".*Siglip2ImageProcessorFast.*is deprecated",
+    category=FutureWarning,
+    module=r"transformers",
+)
+warnings.filterwarnings(
+    "ignore",
+    message=r".*local_dir_use_symlinks.*is deprecated",
+    category=UserWarning,
+    module=r"huggingface_hub",
+)
 
 DEFAULT_MODEL = "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"
 
@@ -72,16 +86,20 @@ class LocalFrameGenerator:
 
     def _load_pipeline(self):
         _require_torch()
+        import os
+
         import torch
         from diffusers import AutoPipelineForInpainting
 
         if self._pipeline is None:
             device = "cuda" if torch.cuda.is_available() else "cpu"
             dtype = torch.float16 if device == "cuda" else torch.float32
+            token = os.environ.get("HF_TOKEN")
             self._pipeline = AutoPipelineForInpainting.from_pretrained(
                 self.model,
                 torch_dtype=dtype,
                 variant="fp16" if device == "cuda" else None,
+                token=token,
             )
             if device == "cuda":
                 self._pipeline.enable_model_cpu_offload()
