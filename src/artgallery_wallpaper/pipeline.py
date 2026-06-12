@@ -57,9 +57,9 @@ def list_bundled_corners() -> list[Path]:
     return [default_corner_path()]
 
 
-def pick_corner(seed: int) -> Path:
+def pick_corner() -> Path:
     corners = list_bundled_corners()
-    return random.Random(seed).choice(corners)
+    return random.choice(corners)
 
 
 @dataclass
@@ -170,7 +170,7 @@ def run_pipeline(
 
     stage("frame")
     spec = derive_frame_spec(art_w, art_h, config)
-    corner_path = config.frame_path or pick_corner(seed)
+    corner_path = config.frame_path or pick_corner()
     frame_image = cv2.imread(str(corner_path))
     if frame_image is None:
         raise FileNotFoundError(f"Could not read frame image: {corner_path}")

@@ -37,12 +37,10 @@ def test_bundled_corners_available():
         assert path.exists()
 
 
-def test_pick_corner_deterministic():
-    a = pick_corner(42)
-    b = pick_corner(42)
-    assert a == b
-    results = {pick_corner(i).name for i in range(100)}
-    assert len(results) > 1
+def test_pick_corner_returns_valid_bundled_corner():
+    corners = list_bundled_corners()
+    for _ in range(20):
+        assert pick_corner() in corners
 
 
 def test_derive_frame_spec_never_exceeds_artwork():
@@ -56,6 +54,7 @@ def test_derive_frame_spec_never_exceeds_artwork():
 
 
 def test_run_pipeline_end_to_end_offline(config):
+    config.frame_path = default_corner_path()
     stages_seen = []
     run = run_pipeline(config, on_stage=stages_seen.append, fetch_placard=False)
     assert run.wallpaper_path.exists()
@@ -66,6 +65,7 @@ def test_run_pipeline_end_to_end_offline(config):
 
 
 def test_run_pipeline_deterministic(config):
+    config.frame_path = default_corner_path()
     first = run_pipeline(config, fetch_placard=False)
     h1 = hashlib.sha256(first.wallpaper_path.read_bytes()).hexdigest()
     second = run_pipeline(config, fetch_placard=False)
@@ -74,6 +74,7 @@ def test_run_pipeline_deterministic(config):
 
 
 def test_keep_intermediates(config):
+    config.frame_path = default_corner_path()
     config.keep_intermediates = True
     run = run_pipeline(config, fetch_placard=False)
     inter = run.wallpaper_path.parent / (
