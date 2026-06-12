@@ -6,8 +6,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from dotenv import load_dotenv
 from rich.console import Console
 from rich.panel import Panel
+
+load_dotenv()
 
 REFERENCE_PPI = 109.0  # 27" 1440p — typography is sized relative to this
 

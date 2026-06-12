@@ -24,7 +24,7 @@ uv run artgallery-wallpaper generate my_art.jpg \
 
 ## How it works
 
-```
+```text
 artwork ─► metadata fetch (OpenAI, cached) ──────────────┐
    ├─► frame generation (mirror|local|openai|google)     │
    │        └─► measurement gate ──fail──► retry ≤3 ─► mirror fallback
