@@ -1,6 +1,6 @@
 """Museum-placard typography: layout, fitting, and foil text effects.
 
-Text is rendered as 2x-supersampled alpha masks (Pillow + libraqm OpenType
+Text is rendered as 4x-supersampled alpha masks (Pillow + libraqm OpenType
 features), filled with deterministic metallic gradients or textured paint,
 then downsampled LANCZOS into a full-size BGRA layer for the compositor.
 
@@ -15,17 +15,17 @@ from pathlib import Path
 from typing import Optional
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, features
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 
 from artgallery_wallpaper.compose import Layout
 from artgallery_wallpaper.config import REFERENCE_PPI, assets_dir
 from artgallery_wallpaper.palette import WallColor, hex_to_rgb
 
-SUPERSAMPLE = 2
+SUPERSAMPLE = 4
 
 #: Canonical layout unit at the 109 ppi reference (px); scaled by ppi so
 #: text keeps the same physical size across screens.
-BASE_UNIT_PX = 16.0
+BASE_UNIT_PX = 18.0
 
 SCALE_RATIO = 1.28
 LINE_HEIGHT = 1.65
@@ -33,20 +33,20 @@ MAX_DESC_HEIGHT_RATIO = 0.35
 MIN_CH, MAX_CH = 30, 70
 
 GRADIENTS = {
-    "gold": ("#8a6d2b", "#f4e2a4", "#c9a04e", "#8a6d2b"),
-    "silver": ("#6e7479", "#e8ecef", "#b6bcc2", "#6e7479"),
+    "gold": ("#9c7c35", "#f6e7ae", "#d2a958", "#9c7c35"),
+    "silver": ("#7d848a", "#eef2f5", "#c2c8ce", "#7d848a"),
 }
-#: Gentler sweep for body text: tall blocks must not fall to the dark stops.
+#: Gentler sweep for small/tall blocks: they must not fall to the dark stops.
 BODY_GRADIENTS = {
-    "gold": ("#c9a04e", "#e8d090", "#c9a04e"),
-    "silver": ("#a9afb5", "#dde1e5", "#a9afb5"),
+    "gold": ("#d2ab5e", "#efdba2", "#d2ab5e"),
+    "silver": ("#b2b8be", "#e6eaee", "#b2b8be"),
 }
 SOLIDS = {"white": "#f4f1ea", "black": "#1a1a1a"}
 
 #: Representative mid-tone per text color, used for the contrast check.
 MID_TONES = {
-    "gold": "#c9a04e",
-    "silver": "#b6bcc2",
+    "gold": "#d2ab5e",
+    "silver": "#c2c8ce",
     "white": "#f4f1ea",
     "black": "#1a1a1a",
 }
@@ -264,12 +264,15 @@ def _fill_blocks(
     block_rows: list[tuple[int, int, bool]],
     text_color: str,
     seed: int,
+    ss: int,
 ) -> np.ndarray:
     """Fill a glyph alpha mask (float 0..1) with foil or textured paint.
 
     Returns float RGB (h, w, 3). Gradients run per text block so every
     display block gets the full foil sweep; body blocks use a gentler
-    mid-tone sweep for legibility.
+    mid-tone sweep for legibility. ``ss`` is the supersample factor: the
+    emboss and grain are sized in final-resolution pixels so they survive
+    the LANCZOS downsample instead of averaging away.
     """
     h, w = mask.shape
     rgb = np.zeros((h, w, 3), np.float64)
@@ -278,16 +281,17 @@ def _fill_blocks(
         for y0, y1, is_body in block_rows:
             stops = (BODY_GRADIENTS if is_body else GRADIENTS)[text_color]
             rgb[y0:y1] = _vertical_gradient(y1 - y0, w, stops)
-        grain = _value_noise((h, w), seed)
+        grain = _value_noise((h, w), seed, cell=3 * ss)
         rgb *= 1.0 + 0.05 * np.clip(grain, -1.5, 1.5)[..., None]
     else:
         rgb[:] = np.array(hex_to_rgb(SOLIDS[text_color]), np.float64)
-        texture = _value_noise((h, w), seed)
+        texture = _value_noise((h, w), seed, cell=3 * ss)
         rgb *= 1.0 + 0.12 * np.clip(texture, -1.0, 1.0)[..., None] * 0.25
 
-    # 1px emboss: light catches upper-left edges, shade on lower-right.
-    edge_light = np.clip(mask - _shift(mask, 1, 1), 0, 1)
-    edge_dark = np.clip(mask - _shift(mask, -1, -1), 0, 1)
+    # 1px-at-final-scale emboss: light catches upper-left edges, shade on
+    # lower-right.
+    edge_light = np.clip(mask - _shift(mask, ss, ss), 0, 1)
+    edge_dark = np.clip(mask - _shift(mask, -ss, -ss), 0, 1)
     rgb = rgb + (255.0 - rgb) * (0.22 * edge_light)[..., None]
     rgb = rgb * (1.0 - 0.25 * edge_dark)[..., None]
     return np.clip(rgb, 0, 255)
@@ -359,14 +363,15 @@ def render_text_layer(
     block_rows.append((int(y0), int(y), False))
     y += 1.4 * unit * ss
 
-    # Dates · period in tracked small caps.
+    # Dates · period in tracked small caps. Small text gets the gentler
+    # mid-tone sweep: the dark display stops are illegible at this size.
     meta_parts = " · ".join(p for p in (text.artist_dates, text.period) if p)
     if meta_parts:
         y0 = block_start()
         meta_text = meta_parts if smcp else meta_parts.upper()
         _draw_tracked(draw, (0, y), meta_text, meta_font, 0.08, smcp)
         y += meta_font.size * 1.3
-        block_rows.append((int(y0), int(y), False))
+        block_rows.append((int(y0), int(y), True))
         y += 0.9 * unit * ss
 
     # Hairline rule between metadata and description (40% opacity).
@@ -385,13 +390,25 @@ def render_text_layer(
     content_h = int(min(y, canvas_h))
     mask = np.asarray(mask_img, np.float64)[:content_h] / 255.0
 
-    rgb = _fill_blocks(mask, block_rows, choose_text_color(wall), seed)
+    rgb = _fill_blocks(mask, block_rows, choose_text_color(wall), seed, ss)
     alpha = mask.copy()
     if rule_row is not None:
         ry, rx0, rx1 = rule_row
         if ry + ss <= content_h:
             alpha[ry : ry + ss, rx0:rx1] = 0.40
             rgb[ry : ry + ss, rx0:rx1] = hex_to_rgb(MID_TONES[choose_text_color(wall)])
+
+    # Soft cast shadow (down-right, matching the emboss light direction):
+    # lifts the letters off the wall texture and adds depth.
+    shadow_src = Image.fromarray((alpha * 255.0).astype(np.uint8))
+    shadow_src = shadow_src.filter(ImageFilter.GaussianBlur(1.2 * ss))
+    shadow = _shift(np.asarray(shadow_src, np.float64) / 255.0, ss, ss)
+    shadow_a = 0.45 * shadow * (1.0 - alpha)
+    out_a = alpha + shadow_a
+    shadow_rgb = np.array(hex_to_rgb("#14100e"), np.float64)
+    premul = rgb * alpha[..., None] + shadow_rgb * shadow_a[..., None]
+    rgb = premul / np.maximum(out_a, 1e-6)[..., None]
+    alpha = out_a
 
     # Downsample to final resolution.
     final_w = layout.text_width
