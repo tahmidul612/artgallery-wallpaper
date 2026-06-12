@@ -127,7 +127,7 @@ def generate_command(
                         else ""
                     )
                 )
-                if verbose >= 1 and m and m.borders:
+                if m and m.borders:
                     console.print(
                         f"  measured inner {m.inner.width}x{m.inner.height} "
                         f"outer {m.outer.width}x{m.outer.height} borders {m.borders}"

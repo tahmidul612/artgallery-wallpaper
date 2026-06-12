@@ -175,11 +175,8 @@ def run_pipeline(
     if frame_image is None:
         raise FileNotFoundError(f"Could not read frame image: {corner_path}")
 
-    attempts_log: list[str] = []
-
     def on_attempt(attempt: int, feedback: Optional[str]) -> None:
         if attempt > 1 and feedback:
-            attempts_log.append(feedback)
             console.print(f"[yellow]frame attempt {attempt}: {feedback}[/yellow]")
 
     frame_result = prepare_frame(frame_image, spec, config, console, on_attempt)
