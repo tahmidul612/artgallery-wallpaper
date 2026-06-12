@@ -11,6 +11,8 @@ from artgallery_wallpaper.pipeline import (
     STAGES,
     default_corner_path,
     derive_frame_spec,
+    list_bundled_corners,
+    pick_corner,
     run_pipeline,
 )
 
@@ -26,6 +28,21 @@ def config(art_paths, tmp_path):
 
 def test_default_corner_is_bundled():
     assert default_corner_path().exists()
+
+
+def test_bundled_corners_available():
+    corners = list_bundled_corners()
+    assert len(corners) >= 4
+    for path in corners:
+        assert path.exists()
+
+
+def test_pick_corner_deterministic():
+    a = pick_corner(42)
+    b = pick_corner(42)
+    assert a == b
+    results = {pick_corner(i).name for i in range(100)}
+    assert len(results) > 1
 
 
 def test_derive_frame_spec_never_exceeds_artwork():

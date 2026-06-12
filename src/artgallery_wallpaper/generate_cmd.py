@@ -40,7 +40,7 @@ def generate_command(
         None, "--model", help="Backend-specific model override"
     ),
     metadata_model: str = typer.Option("gpt-5.4", "--metadata-model"),
-    resolution: str = typer.Option("3440x1440", "--resolution", help="WxH"),
+    resolution: str = typer.Option("2560x1440", "--resolution", help="WxH"),
     screen_size: Optional[float] = typer.Option(
         None, "--screen-size", help="Screen diagonal in inches"
     ),

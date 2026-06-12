@@ -46,7 +46,7 @@ def test_seed_deterministic_and_filename_based(tmp_path):
 def test_pipeline_config_seed_and_ppi(tmp_path):
     cfg = PipelineConfig(artwork_path=tmp_path / "foo.jpg")
     assert cfg.seed == derive_seed("foo.jpg")
-    assert cfg.ppi == 110.0  # default 3440x1440 preset
+    assert cfg.ppi == 109.0  # default 2560x1440 preset
 
 
 def test_get_api_key(monkeypatch):

@@ -9,6 +9,7 @@ artwork pixels are decoded once, only ever downscaled (LANCZOS), and the
 final save is PNG.
 """
 
+import random
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -45,6 +46,20 @@ STAGES = ("metadata", "frame", "measure", "inlay", "wall", "text", "compose")
 
 def default_corner_path() -> Path:
     return assets_dir() / "frames" / "default_corner.jpg"
+
+
+def list_bundled_corners() -> list[Path]:
+    corners_dir = assets_dir() / "frames" / "corners"
+    if corners_dir.is_dir():
+        corners = sorted(corners_dir.glob("*.jpg"))
+        if corners:
+            return corners
+    return [default_corner_path()]
+
+
+def pick_corner(seed: int) -> Path:
+    corners = list_bundled_corners()
+    return random.Random(seed).choice(corners)
 
 
 @dataclass
@@ -155,7 +170,7 @@ def run_pipeline(
 
     stage("frame")
     spec = derive_frame_spec(art_w, art_h, config)
-    corner_path = config.frame_path or default_corner_path()
+    corner_path = config.frame_path or pick_corner(seed)
     frame_image = cv2.imread(str(corner_path))
     if frame_image is None:
         raise FileNotFoundError(f"Could not read frame image: {corner_path}")

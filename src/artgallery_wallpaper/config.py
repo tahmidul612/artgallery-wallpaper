@@ -23,7 +23,7 @@ RESOLUTION_PRESETS: dict[tuple[int, int], tuple[float, float]] = {
     (5120, 1440): (49.0, 109.0),
 }
 
-DEFAULT_RESOLUTION = (3440, 1440)
+DEFAULT_RESOLUTION = (2560, 1440)
 
 
 def ppi_for(
