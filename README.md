@@ -2,6 +2,11 @@
 
 > Turn any artwork into a desktop wallpaper that looks like a painting hanging in a museum.
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE.md)
+[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+[![Packaging: uv](https://img.shields.io/badge/packaging-uv-261230?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
+[![Code style: Ruff](https://img.shields.io/badge/code%20style-ruff-261230?style=for-the-badge&logo=ruff&logoColor=white)](https://docs.astral.sh/ruff/)
+
 `artgallery-wallpaper` builds an ornate frame around your image from a real
 frame-corner scan, inlays the artwork with realistic depth and shadow, hangs it
 on a dark velvet gallery wall under a picture light, and captions it with
