@@ -1,3 +1,9 @@
+## v1.0.0 (2026-06-13)
+
+### Feat
+
+- full wallpaper pipeline — frame gen, inlay, typography, composition (#6)
+
 ## v0.1.0 (2025-10-09)
 
 ### Feat
