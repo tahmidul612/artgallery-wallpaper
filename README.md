@@ -1,118 +1,135 @@
 # artgallery-wallpaper
 
-> A python application that generates framed wallpapers from artwork
+> Turn any artwork into a desktop wallpaper that looks like a painting hanging in a museum.
 
-Turn any artwork image into a desktop wallpaper that looks like a painting hanging in a museum: an ornate frame is built from a real frame-corner scan, the artwork is inlaid with realistic depth and shadows, placed on a dark velvet gallery wall under a picture light, and captioned with museum-placard typography.
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE.md)
+[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+[![Packaging: uv](https://img.shields.io/badge/packaging-uv-261230?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
+[![Code style: Ruff](https://img.shields.io/badge/code%20style-ruff-261230?style=for-the-badge&logo=ruff&logoColor=white)](https://docs.astral.sh/ruff/)
+
+`artgallery-wallpaper` builds an ornate frame around your image from a real
+frame-corner scan, inlays the artwork with realistic depth and shadow, hangs it
+on a dark velvet gallery wall under a picture light, and captions it with
+museum-placard typography.
 
 ![Gallery wallpaper example](assets/docs/images/farmhouse_provence_wallpaper.png)
 
-*Vincent van Gogh, Farmhouse in Provence, 1888 — generated with the mirror backend on a Cassetta frame corner scan, 2560×1440.*
+*Vincent van Gogh, Farmhouse in Provence, 1888 — generated on a Cassetta frame
+corner scan at 2560×1440.*
+
+> [!NOTE]
+> This project is vibe coded with **Claude Opus 4.8** and **Fable 5**.
+
+## Features
+
+- **Works offline out of the box.** The default frame engine rebuilds a full
+  frame from a bundled museum corner scan — no API keys, no GPU, no network.
+- **Deterministic.** The same artwork and seed always produce the exact same
+  wallpaper, byte for byte.
+- **Museum placards.** With an OpenAI key, each piece is identified and captioned
+  with artist, title, year, and a short curatorial note.
+- **Your screen, your style.** Pick the resolution, wall color, and which side of
+  the screen the painting hangs on.
+- **Optional AI frames.** Generate frames with OpenAI, Google Gemini, or a local
+  SDXL model when you want something beyond the default reconstruction.
+
+## Requirements
+
+- Python 3.10–3.12
+- [uv](https://docs.astral.sh/uv/) (the project's package manager)
 
 ## Quick start
+
+Install dependencies and generate your first wallpaper from the bundled sample
+artworks:
 
 ```bash
 uv sync
 uv run artgallery-wallpaper generate assets/art/*.jpg
 ```
 
-That's it — the default pipeline runs fully offline: the deterministic `mirror` frame backend reconstructs a complete frame from the bundled MET corner scan, and the same artwork + seed always produces the same wallpaper, byte for byte.
+Finished wallpapers are written to the `output/` folder as PNG files. That's it —
+no keys or setup required.
+
+To use your own image, point the command at any picture file:
 
 ```bash
-# pick your screen, a specific corner scan, and keep debug intermediates
-uv run artgallery-wallpaper generate assets/art/farmhouse_in_provence_1970.17.34.jpg \
-    --resolution 2560x1440 \
-    --frame src/artgallery_wallpaper/assets/frames/corners/Cassetta_frame_MET_86AP_FRTS17R1.jpg \
-    --backend mirror --side right
+uv run artgallery-wallpaper generate path/to/my-artwork.jpg
 ```
 
-## How it works
+## Common tasks
 
-```text
-artwork ─► metadata fetch (OpenAI, cached) ──────────────┐
-   ├─► frame generation (mirror|local|openai|google)     │
-   │        └─► measurement gate ──fail──► retry ≤3 ─► mirror fallback
-   ├─► inlay (artwork behind frame + rabbet shadow)      │
-   ├─► palette pick (artwork colors ─► wall color)       │
-   └─► wall render + spotlight + vignette + typography ──┴─► wallpaper.png
+Choose your screen resolution:
+
+```bash
+uv run artgallery-wallpaper generate my-artwork.jpg --resolution 3840x2160
 ```
 
-Every generated frame must pass a deterministic OpenCV **measurement gate**: outer rectangularity, a detectable opening, border uniformity, and opening/outer aspect within ±5% of the artwork. Generative backends get three attempts (failure reasons are fed back into the prompt) before the pipeline falls back to the mirror reconstruction.
+Hang the painting on the left or right side of the screen:
+
+```bash
+uv run artgallery-wallpaper generate my-artwork.jpg --side left
+```
+
+Pick a specific frame from the bundled corner scans:
+
+```bash
+uv run artgallery-wallpaper generate my-artwork.jpg \
+    --frame src/artgallery_wallpaper/assets/frames/corners/Cassetta_frame_MET_86AP_FRTS17R1.jpg
+```
+
+For the full list of commands and options, see the
+[CLI reference](docs/cli-reference.md), and for more recipes see the
+[usage guide](docs/usage.md).
 
 ## Frame backends
 
 | Backend | What it does | Needs |
-| ------- | ------------ | ----- |
-| `mirror` *(default)* | Deterministic reconstruction: 4 mirrored corner copies + seam-blended rail tiling. Offline, instant, free. | nothing |
-| `openai` | `images.edit` completes the corner into a full frame. Default model `gpt-image-1.5`; pass `--model gpt-image-2` for exact-size output. | `OPENAI_API_KEY` |
-| `google` | Gemini image models (corner-conditioned; default `gemini-3-pro-image-preview`). `--model imagen-4.0-generate-001` is text-to-image only (cannot see the corner; lower fidelity). Google images carry an imperceptible SynthID watermark. | `GOOGLE_API_KEY` or `GEMINI_API_KEY` |
-| `local` | SDXL inpainting repairs only the mirror frame's rail seams, preserving the real scanned ornament. ~8 GB VRAM with fp16. | `uv sync --extra local`, a CUDA GPU |
+| --- | --- | --- |
+| `mirror` *(default)* | Rebuilds a full frame from a corner scan. Offline, instant, free. | nothing |
+| `openai` | Completes the corner into a full frame with OpenAI image models. | `OPENAI_API_KEY` |
+| `google` | Generates a frame with Google Gemini image models. | `GOOGLE_API_KEY` or `GEMINI_API_KEY` |
+| `local` | Repairs the frame's seams with a local SDXL model. | `uv sync --extra local`, a CUDA GPU |
 
-## Commands
+Select one with `--backend`, e.g. `--backend openai`. See the
+[usage guide](docs/usage.md#choosing-a-frame-backend) for details.
 
-| Command | Purpose |
-| ------- | ------- |
-| `generate ART...` | Full pipeline: artwork(s) → wallpaper PNG(s) |
-| `remove-bg --image-path PATH [--batch]` | HSV background removal (with luminance fallback for silver/grey frames) |
-| `measure FRAME [--target-aspect W:H]` | Run the frame measurement gate standalone |
-| `palette show` | Render the 20-color wall palette as a swatch table |
-| `palette pick ART [--show]` | Show which wall color the artwork selects |
-| `metadata ART [--refresh]` | Fetch/cache museum-placard metadata via OpenAI |
+## Museum metadata (optional)
 
-### `generate` options
-
-| Option | Default | Description |
-| ------ | ------- | ----------- |
-| `--frame PATH` | bundled MET corner | Corner scan **or** complete frame image (full frames with a matching opening skip generation) |
-| `--backend` | `mirror` | One of `mirror`, `local`, `openai`, `google` |
-| `--model` | per backend | Backend-specific model override |
-| `--metadata-model` | `gpt-5.4` | Responses API model for metadata |
-| `--resolution WxH` | `2560x1440` | Output size; known presets are PPI-aware so text keeps its physical size |
-| `--screen-size IN` | from preset | Screen diagonal for unknown resolutions |
-| `--side` | `auto` | Artwork half: `auto` (seeded), `left`, or `right` |
-| `--wall-color NAME` | auto | Override the palette selection |
-| `--border-ratio` | `0.12` | Frame border thickness vs. artwork short side |
-| `--seed N` | `0` | Layout/effects seed override |
-| `--output DIR` | `output` | Output directory |
-| `--keep-intermediates` | off | Save frame / framed-artwork / text-layer PNGs |
-| `-v` / `-vv` / `-q` | | Detail lines / debug + intermediates / errors only |
-
-## Metadata & API keys
-
-With `OPENAI_API_KEY` set, each artwork is identified by a multimodal Responses API call (image + filename hint, hosted `web_search`, strict JSON schema) and the placard shows artist, title, year, dates, period and an ≤80-word curatorial description. Results are cached under `~/.cache/artgallery-wallpaper/metadata` keyed by image content. Without a key the pipeline still runs and renders a placeholder placard.
-
-## Design contracts
-
-- **Deterministic:** palette choice, layout side, typography and all compositing are seeded from `sha256(artwork filename + --seed)`. Cloud frame generation is inherently non-deterministic; everything downstream of the frame is reproducible (the `local` backend honors a true seed).
-- **Lossless:** artwork pixels are decoded once, resampled at most once (LANCZOS, downscale only — never upscaled), and saved as PNG. The wall/lighting pipeline composites in float and quantizes to 8-bit exactly once, with ordered dithering against banding.
-- **Typography:** Marcellus (engraved Roman capitals) for the artist, EB Garamond for title/metadata/description with true small caps, gold/silver foil fills with grain and emboss, WCAG-checked against the wall color. Fonts are bundled under the SIL Open Font License.
-
-## Background removal
-
-The original standalone feature is unchanged (and is also the cleanup step for generated frames):
+Set an OpenAI key to caption each wallpaper with real artwork details:
 
 ```bash
-uv run artgallery-wallpaper remove-bg --image-path assets/frames/corners --batch
+cp .env.example .env   # then edit .env and add your key
 ```
 
-| Before | After |
-| :---: | :---: |
-| ![Cassetta Frame Before](assets/docs/images/Cassetta_frame_MET_86AP_FRTS17R1.before.png) | ![Cassetta Frame After](assets/docs/images/Cassetta_frame_MET_86AP_FRTS17R1.no_bg.png) |
-| ![Reverse Frame Before](assets/docs/images/Reverse_frame_MET_86AS_FRTS_6R1.before.png) | ![Reverse Frame After](assets/docs/images/Reverse_frame_MET_86AS_FRTS_6R1.no_bg.png) |
+Without a key, the pipeline still runs and renders a placeholder placard. See
+[Configuring API keys](docs/usage.md#configuring-api-keys) for all supported
+keys and how they are resolved.
 
-Tuning flags: `--saturation-threshold` (default 40), `--open-kernel-size` (3), `--close-kernel-size` (7), `--output-path`, `--batch`. Outputs are transparent `.no_bg.png` files. When the subject itself is low-saturation (a silver frame), an Otsu luminance fallback kicks in automatically.
+## Documentation
 
-## Development
+- [Getting started](docs/getting-started.md) — a guided walkthrough of your first
+  wallpaper.
+- [Usage guide](docs/usage.md) — task-oriented recipes for everyday use.
+- [CLI reference](docs/cli-reference.md) — every command and option.
+- [Architecture](docs/architecture.md) — how the pipeline works and its design
+  contracts.
+- [Developer guide](docs/developer-guide.md) — setting up, testing, and
+  contributing code.
 
-```bash
-uv sync                  # core (cloud-capable) install
-uv sync --extra local    # + torch/diffusers GPU stack
-uv run pytest            # full suite, all offline
-```
+## Contributing
 
-Python ≥3.10 · sources in `src/artgallery_wallpaper/` · conventional commits enforced by pre-commit/commitizen.
+Contributions are welcome. Please read the
+[contributing guide](docs/CONTRIBUTING.md) and the
+[code of conduct](docs/CODE_OF_CONDUCT.md) before opening a pull request. To
+report a security issue, see the [security policy](docs/SECURITY.md).
 
 ## Credits
 
 - Frame corner scans: [The Metropolitan Museum of Art](https://www.metmuseum.org/) (public domain)
 - Sample artworks: [National Gallery of Art](https://www.nga.gov/) open access
-- Fonts: [Marcellus](https://fonts.google.com/specimen/Marcellus) (Astigmatic), [EB Garamond](https://github.com/octaviopardo/EBGaramond12) (Georg Duffner / Octavio Pardo) — SIL OFL
+- Fonts: [Marcellus](https://fonts.google.com/specimen/Marcellus) (Astigmatic) and [EB Garamond](https://github.com/octaviopardo/EBGaramond12) (Georg Duffner / Octavio Pardo), both under the SIL Open Font License
+
+## License
+
+Released under the [MIT License](LICENSE.md).

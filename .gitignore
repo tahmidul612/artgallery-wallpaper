@@ -253,3 +253,7 @@ $RECYCLE.BIN/
 ### Project ###
 # Generated wallpapers
 output/
+
+# Agent skill install artifacts (npx skills add)
+.agents/
+skills-lock.json
