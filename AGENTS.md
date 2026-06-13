@@ -46,7 +46,24 @@ The mirror backend (`mirror.py`) is the heart: largest-connected-component clean
 
 ### Assets: two locations
 
-`src/artgallery_wallpaper/assets/` ships in the wheel (palette.json, OFL fonts, `frames/default_corner.jpg`) — accessed via `config.assets_dir()`. Top-level `assets/` is repo-only test/demo data (artworks, the 4 corner scans, README images in `assets/docs/images/`).
+There are two `assets/` trees and they are **not** duplicates — deleting either breaks something. A wheel can only ship files *inside* the package directory, so anything needed at runtime must live under `src/`.
+
+**`src/artgallery_wallpaper/assets/` — the wheel payload (runtime).** Hatchling packages `src/artgallery_wallpaper`, so everything here ships in the installed wheel and is read at runtime via `config.assets_dir()`. Contents and their consumers:
+
+- `palette.json` — wall-color stage (`palette.py`)
+- `fonts/*.ttf` (+ OFL license files) — typography
+- `frames/default_corner.jpg` — frame fallback (`pipeline.default_corner_path`)
+- `frames/corners/*.jpg` — the 4 bundled MET scans; `pipeline.list_bundled_corners()` globs them and `pick_corner()` chooses one per artwork
+
+Never delete this tree or move its files to the repo root: an installed copy would then have no palette, fonts, or frames.
+
+**Top-level `assets/` — repo-only test/demo data (never shipped).** Not packaged. Consumed by the test suite (`tests/conftest.py` resolves `REPO_ROOT/assets`) and the README:
+
+- `art/*.jpg` — 6 demo artworks (the `art_paths` fixture; also the `generate` smoke-test input)
+- `frames/corners/*.jpg` — the 4 scans again, as the `corner_paths` pytest fixture
+- `docs/images/*` — README screenshots
+
+**The one genuine overlap:** the 4 corner scans are byte-identical in both trees, but serve different roles (wheel payload vs. pytest fixtures). This duplication is intentional; keep them in sync if you ever replace them.
 
 ### API keys / offline behavior
 
